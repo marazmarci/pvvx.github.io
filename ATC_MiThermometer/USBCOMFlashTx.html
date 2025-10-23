@@ -243,18 +243,18 @@ breset.onclick = async function() {
 }
 
 function readFile() {
-    const file = document.querySelector("#file")[0];
+    const file = document.querySelector("#file").files[0];
     const reader = new FileReader();
     reader.onload = function() {
         firmwareArray = this.result;
         log("Loaded file, size: " + firmwareArray.byteLength + " bytes");
-        if(firmwareArray.byteLength < 16 || (new Uint32Array(firmwareArray.slice(8,12)))[0] != 0x544C4E4B){
+        if (firmwareArray.byteLength < 16 || (new Uint32Array(firmwareArray.slice(8,12)))[0] != 0x544C4E4B){
             log("Selected file is not a Telink firmware .bin");
             alert("Selected file is not a Telink firmware .bin");
             firmwareArray = null;
             return;
         }
-        if(connect.opened) {
+        if (connect.opened) {
             fwriter.disabled = false;
             swrite.innerHTML = '';
         }
