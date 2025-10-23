@@ -259,10 +259,12 @@ function readFile() {
             swrite.innerHTML = '';
         }
     }
-    if (file != null)
+    if (file != null) {
         reader.readAsArrayBuffer(file);
-    else
+    } else {
+        firmwareArray = null;
         log("No file selected");
+    }
 }
 
 window.onload = function() {
