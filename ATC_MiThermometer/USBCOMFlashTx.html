@@ -247,10 +247,10 @@ function readFile() {
     const reader = new FileReader();
     reader.onload = function() {
         firmwareArray = this.result;
-        log("File was selected, size: " + firmwareArray.byteLength + " bytes");
+        log("Loaded file, size: " + firmwareArray.byteLength + " bytes");
         if(firmwareArray.byteLength < 16 || (new Uint32Array(firmwareArray.slice(8,12)))[0] != 0x544C4E4B){
-            log("Select file is no telink firmware .bin");
-            alert("Select file is no telink firmware .bin");
+            log("Selected file is not a Telink firmware .bin");
+            alert("Selected file is not a Telink firmware .bin");
             firmwareArray = null;
             return;
         }
