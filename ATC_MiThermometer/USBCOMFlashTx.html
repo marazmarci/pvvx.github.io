@@ -267,14 +267,14 @@ async function readFile() {
         log("No file selected");
         return false;
     }
-    
+
     try {
         const file = await fileHandle.getFile();
         const arrayBuffer = await file.arrayBuffer();
-        
+
         firmwareArray = arrayBuffer;
         log("Loaded file, size: " + firmwareArray.byteLength + " bytes");
-        
+
         if (firmwareArray.byteLength < 16 || 
             (new Uint32Array(firmwareArray.slice(8, 12)))[0] != 0x544C4E4B) {
             log("Selected file is not a Telink firmware .bin");
@@ -282,7 +282,7 @@ async function readFile() {
             firmwareArray = null;
             return false;
         }
-        
+
         if (connect.opened) {
             fwriter.disabled = false;
             swrite.innerHTML = '';
