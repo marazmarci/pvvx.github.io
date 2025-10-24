@@ -195,6 +195,7 @@ connect.addEventListener('pointerdown', () => {
 	}
 });
 fwriter.onclick = async function() {
+    await readFile();
 	fwriter.disabled = true;
 	berase.disabled = true;
 	breset.disabled = true;
