@@ -13,9 +13,10 @@
 	Baud: <select id="ubaud" title="Optimal: 460800 baud"><option value="115200">115200</option><option value="230400">230400</option><option value="460800" selected>460800</option><option value="921600">921600</option><option value="1500000">1500000</option><option value="2000000">2000000</option></select>
 	ActivationTime: <select id="uatime" title="Activation time: Set above than Advertising interval or use manual power reset"><option value="0">0 ms</option><option value="100">100 ms</option><option value="1000">1 sec</option><option value="2000">2 sec</option><option value="3000">3 sec</option><option value="4000">4 sec</option><option value="5000" selected>5 sec</option><option value="8000">8 sec</option><option value="16000">16 sec</option></select>
 	<br><br>
-	3. Select Firmware: <input type="file" accept=".bin" id="file"/><br><br>
+	3. Select Firmware: <input type="button" id="fileButton" value="Select Firmware File"/> <span id="fileName">No file chosen</span>
+	<input type="file" accept=".bin" id="file" style="display:none;"/><br><br>
 	4. <input type="button" title="Write firmware in to Flash" id="butWrite" value="Write to Flash" disabled> <span id="swrite">Open COM & Select file</span><br><br>
-	<input type="button" title="Clean all flash" id="butErase" value="Erase All Flash" disabled> <input type="button" id="butReset" title="Test restart of M�U" value="Soft Reset MCU" disabled> <input type="button" id="butClrlog" value="Clear log"><br><hr>
+	<input type="button" title="Clean all flash" id="butErase" value="Erase All Flash" disabled> <input type="button" id="butReset" title="Test restart of MU" value="Soft Reset MCU" disabled> <input type="button" id="butClrlog" value="Clear log"><br><hr>
 	</div>
 	<div id="slog"></div>
   </body>
@@ -243,50 +244,80 @@ breset.onclick = async function() {
 		fwriter.disabled = false;
 }
 
+let fileHandle = null;
+
+async function selectFile() {
+    try {
+        [fileHandle] = await window.showOpenFilePicker({
+            types: [{
+                description: 'Binary files',
+                accept: {'application/octet-stream': ['.bin']}
+            }]
+        });
+        const file = await fileHandle.getFile();
+        document.querySelector("#fileName").textContent = file.name;
+        await readFile();
+    } catch (err) {
+        log("File selection cancelled or failed");
+    }
+}
+
 async function readFile() {
-    return new Promise((resolve, reject) => {
-        const file = document.querySelector("#file").files[0];
-        if (!file) {
+    if (!fileHandle) {
+        log("No file selected");
+        return false;
+    }
+    
+    try {
+        const file = await fileHandle.getFile();
+        const arrayBuffer = await file.arrayBuffer();
+        
+        firmwareArray = arrayBuffer;
+        log("Loaded file, size: " + firmwareArray.byteLength + " bytes");
+        
+        if (firmwareArray.byteLength < 16 || 
+            (new Uint32Array(firmwareArray.slice(8, 12)))[0] != 0x544C4E4B) {
+            log("Selected file is not a Telink firmware .bin");
+            alert("Selected file is not a Telink firmware .bin");
             firmwareArray = null;
-            log("No file selected");
-            resolve(false);
-            return;
+            return false;
         }
-
-        const reader = new FileReader();
-
-        reader.onload = function () {
-            firmwareArray = this.result;
-            log("Loaded file, size: " + firmwareArray.byteLength + " bytes");
-
-            if (firmwareArray.byteLength < 16 || (new Uint32Array(firmwareArray.slice(8, 12)))[0] != 0x544C4E4B) {
-                log("Selected file is not a Telink firmware .bin");
-                alert("Selected file is not a Telink firmware .bin");
-                firmwareArray = null;
-                resolve(false);
-                return;
-            }
-
-            if (connect.opened) {
-                fwriter.disabled = false;
-                swrite.innerHTML = '';
-            }
-            resolve(true);
-        };
-
-        reader.onerror = function () {
-            log("Error reading file");
-            firmwareArray = null;
-            reject(reader.error);
-        };
-
-        reader.readAsArrayBuffer(file);
-    });
+        
+        if (connect.opened) {
+            fwriter.disabled = false;
+            swrite.innerHTML = '';
+        }
+        return true;
+    } catch (err) {
+        log("Error reading file: " + err.message);
+        firmwareArray = null;
+        return false;
+    }
 }
 
 window.onload = function() {
-    document.querySelector("#file").addEventListener("change", function() {
-        readFile()
+    const fileButton = document.querySelector("#fileButton");
+    const fileInput = document.querySelector("#file");
+    const fileName = document.querySelector("#fileName");
+    
+    fileButton.addEventListener("click", async function() {
+        if ('showOpenFilePicker' in window) {
+            await selectFile();
+        } else {
+            // Fallback: trigger the hidden file input
+            fileInput.click();
+        }
+    }, false);
+    
+    // Fallback for browsers without File System Access API
+    fileInput.addEventListener("change", function() {
+        if (!('showOpenFilePicker' in window)) {
+            const file = fileInput.files[0];
+            if (file) {
+                fileName.textContent = file.name;
+            }
+            readFile();
+        }
     }, false);
 }
 //---------------------------------
